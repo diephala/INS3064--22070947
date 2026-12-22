@@ -1,1 +1,279 @@
+<?php
+declare(strict_types=1);
 
+/*
+ * Name: Vu Khac Diep
+ * Student ID: 22070947
+ * Assignment: Week 02 - Boundary Tests & Visual Feedback (Campus Services Booking)
+ 
+ */
+
+require_once __DIR__ . '/booking_policy.php';
+
+// Boundary dataset: valid, boundary, and invalid test cases
+$testCases = [
+    // Valid cases
+    [
+        'id'              => 'T1',
+        'category'        => 'Valid',
+        'description'     => '1st peak-hour booking (0 already booked)',
+        'booked_peak'     => 0,
+        'is_peak'         => true,
+        'max_quota'       => 2,
+        'expected_status' => 'ALLOW',
+        'expected_code'   => 'OK_PEAK_WITHIN_LIMIT',
+    ],
+    [
+        'id'              => 'T2',
+        'category'        => 'Valid',
+        'description'     => 'Off-peak booking with 0 peak slots booked',
+        'booked_peak'     => 0,
+        'is_peak'         => false,
+        'max_quota'       => 2,
+        'expected_status' => 'ALLOW',
+        'expected_code'   => 'OK_OFF_PEAK',
+    ],
+    [
+        'id'              => 'T3',
+        'category'        => 'Valid',
+        'description'     => 'Off-peak booking after peak quota is full (2 booked)',
+        'booked_peak'     => 2,
+        'is_peak'         => false,
+        'max_quota'       => 2,
+        'expected_status' => 'ALLOW',
+        'expected_code'   => 'OK_OFF_PEAK',
+    ],
+
+    // Boundary cases
+    [
+        'id'              => 'T4',
+        'category'        => 'Boundary',
+        'description'     => '2nd peak-hour booking (upper valid boundary: 1 -> 2)',
+        'booked_peak'     => 1,
+        'is_peak'         => true,
+        'max_quota'       => 2,
+        'expected_status' => 'ALLOW',
+        'expected_code'   => 'OK_PEAK_WITHIN_LIMIT',
+    ],
+    [
+        'id'              => 'T5',
+        'category'        => 'Boundary',
+        'description'     => '3rd peak-hour booking rejected (exact quota breach: 2 booked)',
+        'booked_peak'     => 2,
+        'is_peak'         => true,
+        'max_quota'       => 2,
+        'expected_status' => 'REJECT',
+        'expected_code'   => 'ERR_PEAK_QUOTA_EXCEEDED',
+    ],
+    [
+        'id'              => 'T6',
+        'category'        => 'Boundary',
+        'description'     => '4th peak-hour booking rejected (above quota: 3 booked)',
+        'booked_peak'     => 3,
+        'is_peak'         => true,
+        'max_quota'       => 2,
+        'expected_status' => 'REJECT',
+        'expected_code'   => 'ERR_PEAK_QUOTA_EXCEEDED',
+    ],
+
+    // Invalid cases
+    [
+        'id'              => 'T7',
+        'category'        => 'Invalid',
+        'description'     => 'Negative booked peak count on peak request',
+        'booked_peak'     => -1,
+        'is_peak'         => true,
+        'max_quota'       => 2,
+        'expected_status' => 'INVALID',
+        'expected_code'   => 'ERR_NEGATIVE_BOOKED_SLOTS',
+    ],
+    [
+        'id'              => 'T8',
+        'category'        => 'Invalid',
+        'description'     => 'Negative booked peak count on off-peak request',
+        'booked_peak'     => -2,
+        'is_peak'         => false,
+        'max_quota'       => 2,
+        'expected_status' => 'INVALID',
+        'expected_code'   => 'ERR_NEGATIVE_BOOKED_SLOTS',
+    ],
+    [
+        'id'              => 'T9',
+        'category'        => 'Invalid',
+        'description'     => 'Invalid weekly quota config (max_quota = 0)',
+        'booked_peak'     => 0,
+        'is_peak'         => true,
+        'max_quota'       => 0,
+        'expected_status' => 'INVALID',
+        'expected_code'   => 'ERR_INVALID_QUOTA',
+    ],
+];
+
+$results = [];
+$passed  = 0;
+$failed  = 0;
+
+foreach ($testCases as $case) {
+    $actual = evaluatePeakBookingPolicy(
+        $case['booked_peak'],
+        $case['is_peak'],
+        $case['max_quota']
+    );
+
+    $isPass = ($actual['status'] === $case['expected_status'])
+        && ($actual['code'] === $case['expected_code']);
+
+    if ($isPass) {
+        $passed++;
+    } else {
+        $failed++;
+    }
+
+    $results[] = [
+        'case'   => $case,
+        'actual' => $actual,
+        'pass'   => $isPass,
+    ];
+}
+
+$total = count($results);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Services Booking - Policy Boundary Tests</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            margin: 24px;
+            color: #1f2937;
+            background: #f9fafb;
+        }
+        h1 { font-size: 1.4rem; margin-bottom: 4px; }
+        .subtitle { color: #4b5563; margin-top: 0; margin-bottom: 16px; }
+        .summary {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            padding: 12px 16px;
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            font-size: 0.92rem;
+        }
+        th, td {
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th { background: #f3f4f6; font-weight: 700; }
+        code {
+            background: #f3f4f6;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .cat-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: #e5e7eb;
+            color: #111827;
+        }
+        /* Accessible badges: high contrast + icon + distinct border styles */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .badge-icon { font-weight: 900; }
+        .badge-allow, .badge-pass {
+            background: #dcfce7;
+            color: #14532d;
+            border: 2px solid #15803d;
+        }
+        .badge-reject, .badge-fail {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border: 2px dashed #b91c1c;
+        }
+        .badge-invalid {
+            background: #fef3c7;
+            color: #78350f;
+            border: 2px dotted #b45309;
+        }
+    </style>
+</head>
+<body>
+    <h1>Campus Services Booking — Peak-Hour Policy Boundary Tests</h1>
+    <p class="subtitle">
+        Domain rule: a student who already booked 2 peak-hour slots this week must have their 3rd peak-hour booking rejected.
+    </p>
+
+    <div class="summary" role="region" aria-label="Test summary">
+        <span>Total: <?= $total ?></span>
+        <span>Passed: <?= $passed ?></span>
+        <span>Failed: <?= $failed ?></span>
+        <span>Overall: <?= renderAccessibleBadge($failed === 0 ? 'PASS' : 'FAIL') ?></span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Scenario</th>
+                <th>Inputs (booked / slot / max)</th>
+                <th>Expected</th>
+                <th>Actual Decision</th>
+                <th>Reason &amp; Code</th>
+                <th>Test Result</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($results as $row):
+                $c = $row['case'];
+                $a = $row['actual'];
+                $slotLabel = $c['is_peak'] ? 'Peak' : 'Off-peak';
+            ?>
+                <tr>
+                    <td><strong><?= htmlspecialchars($c['id'], ENT_QUOTES, 'UTF-8') ?></strong></td>
+                    <td><span class="cat-tag"><?= htmlspecialchars($c['category'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                    <td><?= htmlspecialchars($c['description'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td>
+                        <code>booked=<?= $c['booked_peak'] ?></code>,
+                        <code><?= $slotLabel ?></code>,
+                        <code>max=<?= $c['max_quota'] ?></code>
+                    </td>
+                    <td><?= renderAccessibleBadge($c['expected_status']) ?></td>
+                    <td><?= renderAccessibleBadge($a['status']) ?></td>
+                    <td>
+                        <?= htmlspecialchars($a['reason'], ENT_QUOTES, 'UTF-8') ?><br>
+                        <code><?= htmlspecialchars($a['code'], ENT_QUOTES, 'UTF-8') ?></code>
+                    </td>
+                    <td><?= renderAccessibleBadge($row['pass'] ? 'PASS' : 'FAIL') ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</body>
+</html>
